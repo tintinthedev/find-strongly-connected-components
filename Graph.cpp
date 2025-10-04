@@ -1,4 +1,6 @@
 #include "Graph.h"
+#include <algorithm>
+#include <unordered_set>
 
 Graph::Graph() 
 {
@@ -107,24 +109,35 @@ std::vector<std::string> Graph::inverseTransitiveClosure(Node node)
     return closure;
 }
 
-// TODO: Make this work correctly
 std::vector<std::vector<std::string>> Graph::connectedComponents() 
 { 
     std::vector<std::vector<std::string>> components;
-    components.resize(this->nodesCount);
+    std::unordered_set<std::string> visited;
 
-    for(auto it = this->structure.begin(); it != this->structure.end(); it++) 
-    { 
-        std::vector<std::string> dtc = this->directTransitiveClosure(Node{label: it->first}); 
-        std::vector<std::string> itc = this->inverseTransitiveClosure(Node{label: it->first}); 
-        
-        for(int i = 0; i < dtc.size(); i++) 
-        { 
-            for(int j = 0; j < itc.size(); j++) 
-            { 
-                if(dtc.at(i) == itc.at(j)) components.at(i).push_back(itc.at(j)); 
-            } 
-        } 
-    } 
+    for (auto it = this->structure.begin(); it != this->structure.end(); ++it) 
+    {
+        const std::string& v = it->first;
+
+        if (visited.count(v)) 
+            continue;
+
+        std::vector<std::string> dtc = this->directTransitiveClosure(Node{.label = v}); 
+        std::vector<std::string> itc = this->inverseTransitiveClosure(Node{.label = v}); 
+
+        std::vector<std::string> fconex;
+        for (auto d : dtc) {
+            if (std::find(itc.begin(), itc.end(), d) != itc.end())
+                fconex.push_back(d);
+        }
+
+        for (auto u : fconex) {
+            visited.insert(u);
+        }
+
+        if (!fconex.empty())
+            components.push_back(std::move(fconex));
+    }
+
     return components; 
 }
+
